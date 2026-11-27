@@ -55,10 +55,10 @@ class LibraryGenres {
     return adultGenres.any((g) => g.id.toLowerCase() == genreId.toLowerCase());
   }
 
-  static String labelFor(String genreId) {
+  static String labelFor(String genreId, {String languageCode = 'ar'}) {
     for (final g in all) {
       if (g.id.toLowerCase() == genreId.toLowerCase()) {
-        return g.arabicLabel;
+        return languageCode == 'en' ? g.englishLabel : g.arabicLabel;
       }
     }
     return genreId;

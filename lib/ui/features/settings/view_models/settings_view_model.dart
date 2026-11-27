@@ -56,6 +56,13 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateLanguageCode(String languageCode) async {
+    if (languageCode != 'ar' && languageCode != 'en') return;
+    _settings = _settings.copyWith(languageCode: languageCode);
+    await _settingsRepo.save(_settings);
+    notifyListeners();
+  }
+
   Future<void> updatePlayerPreference(
     VideoPlayerPreference preference, {
     String? customPath,

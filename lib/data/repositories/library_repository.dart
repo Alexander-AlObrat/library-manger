@@ -5,6 +5,7 @@ import '../../domain/models/game_version.dart';
 import '../../domain/models/library_filter.dart';
 import '../../domain/models/media_enums.dart';
 import '../../domain/models/media_item.dart';
+import '../../domain/models/watch_progress.dart';
 import '../services/database_service.dart';
 
 /// Repository managing Games and Anime items in SQLite.
@@ -101,12 +102,13 @@ class LibraryRepository {
       return false;
     }
     if (filter.selectedGenres.isNotEmpty) {
-      final hasAny = filter.selectedGenres.any(
-        (selected) => item.genres.any(
-          (g) => g.toLowerCase() == selected.toLowerCase(),
-        ),
+      bool matchesGenre(String selected) => item.genres.any(
+        (g) => g.toLowerCase() == selected.toLowerCase(),
       );
-      if (!hasAny) return false;
+      final matched = filter.genreMatchMode == GenreMatchMode.and
+          ? filter.selectedGenres.every(matchesGenre)
+          : filter.selectedGenres.any(matchesGenre);
+      if (!matched) return false;
     }
 
     final query = filter.searchQuery.trim().toLowerCase();
@@ -214,5 +216,61 @@ class LibraryRepository {
         }
       }
     });
+  }
+
+  // --- Episode Watch Progress ---
+
+  Future<Map<String, WatchProgress>> getWatchProgressForItem(
+    String itemId,
+  ) async {
+    final db = await _db;
+    final rows = await db.query(
+      'episode_progress',
+      where: 'item_id = ?',
+      whereArgs: [itemId],
+    );
+    final result = <String, WatchProgress>{};
+    for (final row in rows) {
+      final wp = WatchProgress.fromMap(row);
+      result[wp.filePath] = wp;
+    }
+    return result;
+  }
+
+  Future<WatchProgress?> getWatchProgress(String filePath) async {
+    final db = await _db;
+    final rows = await db.query(
+      'episode_progress',
+      where: 'file_path = ?',
+      whereArgs: [filePath],
+    );
+    if (rows.isEmpty) return null;
+    return WatchProgress.fromMap(rows.first);
+  }
+
+  Future<void> saveWatchProgress(WatchProgress progress) async {
+    final db = await _db;
+    await db.insert(
+      'episode_progress',
+      progress.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> setEpisodeWatched({
+    required String filePath,
+    required String itemId,
+    required bool isWatched,
+  }) async {
+    final existing = await getWatchProgress(filePath);
+    final next = WatchProgress(
+      filePath: filePath,
+      itemId: itemId,
+      positionSeconds: isWatched ? (existing?.durationSeconds ?? 0) : 0,
+      durationSeconds: existing?.durationSeconds ?? 0,
+      isWatched: isWatched,
+      updatedAt: DateTime.now(),
+    );
+    await saveWatchProgress(next);
   }
 }

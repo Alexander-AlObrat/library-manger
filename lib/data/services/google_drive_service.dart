@@ -41,6 +41,7 @@ class GoogleDriveService {
 
   final FlutterSecureStorage _secureStorage;
   final http.Client _http;
+  HttpServer? _activeAuthServer;
 
   static const _kAccessToken = 'gdrive_access_token';
   static const _kRefreshToken = 'gdrive_refresh_token';
@@ -93,6 +94,12 @@ class GoogleDriveService {
     return base64UrlEncode(digest.bytes).replaceAll('=', '');
   }
 
+  /// Cancels an in-progress browser sign-in session if active.
+  Future<void> cancelPendingSignIn() async {
+    await _activeAuthServer?.close(force: true);
+    _activeAuthServer = null;
+  }
+
   /// Launches Google OAuth2 consent flow in the user's browser and stores tokens.
   Future<void> signIn({
     required String clientId,
@@ -106,6 +113,7 @@ class GoogleDriveService {
     }
 
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _activeAuthServer = server;
     final redirectUri = 'http://127.0.0.1:${server.port}/oauth2callback';
     final verifier = _generateCodeVerifier();
     final challenge = _codeChallenge(verifier);
@@ -145,9 +153,14 @@ class GoogleDriveService {
 
           request.response.statusCode = 200;
           request.response.headers.contentType = ContentType.html;
+          final success = error == null && code != null;
           request.response.write(
-            '<!DOCTYPE html><html dir="rtl" lang="ar"><body style="font-family:sans-serif;text-align:center;padding:48px;">'
-            '<h2>${error == null ? "تم ربط Google Drive بنجاح! يمكنك العودة للتطبيق." : "فشل تسجيل الدخول: $error"}</h2>'
+            '<!DOCTYPE html><html><head><meta charset="utf-8">'
+            '<title>Google Drive Auth</title></head>'
+            '<body style="font-family:Segoe UI,sans-serif;text-align:center;padding:48px;background:#0f172a;color:#f8fafc;">'
+            '<h2>${success ? "تم ربط Google Drive بنجاح! يمكنك إغلاق هذه الصفحة والعودة إلى التطبيق." : "فشل تسجيل الدخول: $error"}</h2>'
+            '<p>${success ? "Google Drive connected successfully! You may now return to Personal Library." : "Authentication failed. Please return to the app."}</p>'
+            '<script>setTimeout(function(){window.close();}, 1800);</script>'
             '</body></html>',
           );
           await request.response.close();
@@ -159,7 +172,7 @@ class GoogleDriveService {
       }
 
       if (error != null || code == null) {
-        throw GoogleDriveException('تم إلغاء تسجيل الدخول أو فشل: ${error ?? "unknown"}');
+        throw GoogleDriveException('تم إلغاء تسجيل الدخول أو فشل: ${error ?? "cancelled"}');
       }
 
       final tokenBody = <String, String>{
@@ -187,6 +200,9 @@ class GoogleDriveService {
       await _saveTokens(data);
     } finally {
       await server.close(force: true);
+      if (identical(_activeAuthServer, server)) {
+        _activeAuthServer = null;
+      }
     }
   }
 

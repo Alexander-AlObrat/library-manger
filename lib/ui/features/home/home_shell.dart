@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/media_enums.dart';
 import '../../../domain/models/media_item.dart';
+import '../../core/l10n/app_strings.dart';
 import '../item_detail/views/item_detail_page.dart';
 import '../item_form/views/item_form_page.dart';
 import '../library/view_models/library_view_model.dart';
@@ -47,6 +48,16 @@ class _HomeShellState extends State<HomeShell> {
           itemId: item.id,
           settingsViewModel: widget.settingsViewModel,
           onChanged: () => widget.libraryViewModel.loadAll(showSkeleton: false),
+          onGenreSelected: (genreId) {
+            final currentFilter = widget.libraryViewModel.filterFor(item.type);
+            widget.libraryViewModel.updateFilter(
+              item.type,
+              currentFilter.copyWith(selectedGenres: {genreId}),
+            );
+            setState(() {
+              _selectedIndex = item.type == MediaType.game ? 0 : 1;
+            });
+          },
         ),
       ),
     );
@@ -59,6 +70,7 @@ class _HomeShellState extends State<HomeShell> {
       listenable: widget.settingsViewModel,
       builder: (context, _) {
         final settings = widget.settingsViewModel.settings;
+        final s = AppStrings(settings.languageCode);
         final pages = [
           MediaListPage(
             type: MediaType.game,
@@ -101,26 +113,26 @@ class _HomeShellState extends State<HomeShell> {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: FloatingActionButton(
                           heroTag: 'rail_add_fab',
-                          tooltip: 'إضافة عنصر',
+                          tooltip: s.addItem,
                           onPressed: () => _openAddItem(fabType),
                           child: const Icon(Icons.add_rounded),
                         ),
                       ),
-                      destinations: const [
+                      destinations: [
                         NavigationRailDestination(
-                          icon: Icon(Icons.sports_esports_outlined),
-                          selectedIcon: Icon(Icons.sports_esports_rounded),
-                          label: Text('الألعاب'),
+                          icon: const Icon(Icons.sports_esports_outlined),
+                          selectedIcon: const Icon(Icons.sports_esports_rounded),
+                          label: Text(s.navGames),
                         ),
                         NavigationRailDestination(
-                          icon: Icon(Icons.movie_filter_outlined),
-                          selectedIcon: Icon(Icons.movie_filter_rounded),
-                          label: Text('الأنمي'),
+                          icon: const Icon(Icons.movie_filter_outlined),
+                          selectedIcon: const Icon(Icons.movie_filter_rounded),
+                          label: Text(s.navAnime),
                         ),
                         NavigationRailDestination(
-                          icon: Icon(Icons.settings_outlined),
-                          selectedIcon: Icon(Icons.settings_rounded),
-                          label: Text('الإعدادات'),
+                          icon: const Icon(Icons.settings_outlined),
+                          selectedIcon: const Icon(Icons.settings_rounded),
+                          label: Text(s.navSettings),
                         ),
                       ],
                     ),
@@ -146,9 +158,7 @@ class _HomeShellState extends State<HomeShell> {
                       onPressed: () => _openAddItem(fabType),
                       icon: const Icon(Icons.add_rounded),
                       label: Text(
-                        fabType == MediaType.game
-                            ? 'إضافة لعبة'
-                            : 'إضافة أنمي',
+                        fabType == MediaType.game ? s.addGame : s.addAnime,
                       ),
                     )
                   : null,
@@ -156,21 +166,21 @@ class _HomeShellState extends State<HomeShell> {
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: (idx) =>
                     setState(() => _selectedIndex = idx),
-                destinations: const [
+                destinations: [
                   NavigationDestination(
-                    icon: Icon(Icons.sports_esports_outlined),
-                    selectedIcon: Icon(Icons.sports_esports_rounded),
-                    label: 'الألعاب',
+                    icon: const Icon(Icons.sports_esports_outlined),
+                    selectedIcon: const Icon(Icons.sports_esports_rounded),
+                    label: s.navGames,
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.movie_filter_outlined),
-                    selectedIcon: Icon(Icons.movie_filter_rounded),
-                    label: 'الأنمي',
+                    icon: const Icon(Icons.movie_filter_outlined),
+                    selectedIcon: const Icon(Icons.movie_filter_rounded),
+                    label: s.navAnime,
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.settings_outlined),
-                    selectedIcon: Icon(Icons.settings_rounded),
-                    label: 'الإعدادات',
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings_rounded),
+                    label: s.navSettings,
                   ),
                 ],
               ),

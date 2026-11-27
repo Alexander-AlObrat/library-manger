@@ -1,92 +1,104 @@
-# مكتبتي الشخصية | Personal Library Manager
+[العربية](README.ar.md) | English
 
-> **تطبيق سطح مكتب وهاتف (Windows & Android) لإدارة المكتبة الشخصية للألعاب والأنمي بخصوصية وتشفير كامل.**
+# Personal Library Manager | مكتبتي الشخصية
+
+> **A cross-platform (Windows & Android) Flutter application for managing your personal Games & Anime library with full privacy and encryption.**  
+> **Developed by Eskander AlObrat**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-blue.svg)](#)
 [![Framework](https://img.shields.io/badge/Flutter-3.x%20%7C%20Dart%203-02569B.svg)](#)
 [![Security](https://img.shields.io/badge/Encryption-AES--256--GCM-green.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.1.0-purple.svg)](./CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red.svg)](./LICENSE)
 
 ---
 
-## 🔒 تنبيه حقوق الملكية الفكرية | Copyright Notice
+## 📥 Download Latest Releases (Windows & Android)
 
-**جميع الحقوق محفوظة © 2026.**  
-تم نشر هذا المستودع بشكل عام **لغرض العرض المهني وإثبات الخبرة البرمجية (Portfolio Showcase) فقط**.  
-لا يُعد هذا المشروع مفتوح المصدر؛ **يُمنع منعاً باتاً** نسخ الكود أو تعديله أو إعادة توزيعه أو استخدامه تجارياً أو شخصياً أو نسبته لغير صاحبه دون إذن خطي مسبق. راجع ملف [`LICENSE`](./LICENSE).
+Builds are automatically compiled by **GitHub Actions** and published under **Releases** whenever a version tag (e.g., `v1.1.0`) is pushed:
 
-> **All Rights Reserved.** This repository is published strictly as a portfolio showcase. No license is granted to copy, modify, distribute, or use this code without explicit written permission.
-
----
-
-## ✨ المميزات الرئيسية (Key Features)
-
-### 1. إدارة الألعاب والأنمي (Media Management)
-- **فصل تام للمكتبات:** واجهة مستقلة للألعاب وأخرى للأنمي مع بحث فوري (بالاسم والتصنيف) وفلاتر متعددة وترتيب متقدم.
-- **استخراج تلقائي للبيانات (Smart Filename Parser):** تحليل مسار الملف أو المجلد لاستخراج اسم اللعبة وإصدارها، أو اسم الأنمي ورقم الجزء والفصل والسنة (يدعم العربية والإنجليزية).
-- **إدارة الإصدارات والأجزاء:**
-  - **الألعاب:** دعم إضافة عدة إصدارات مع تاريخ التحديث، بالإضافة إلى معرض صور إضافي للمحتوى.
-  - **الأنمي:** دعم إضافة عدة أجزاء مع تحديد الفصل والسنة (مثال: شتاء 2026).
-- **تقييم وتصنيف متكامل:** تقييم شخصي (من 10)، نبذة، تعليق شخصي، وتصنيفات متعددة مع عزل تصنيفات البالغين (+18) وإخفائها افتراضياً.
-- **حماية من التعديل العرضي:** صفحة العرض للـقراءة فقط، ولا يتم التعديل إلا عبر زر مخصص مع نافذة تأكيد.
-
-### 2. التشغيل والربط مع الملفات (Media Playback & File Linking)
-- **ربط مباشر بالملفات:** فتح مجلد اللعبة أو ملف التشغيل مباشرة من صفحة العنصر.
-- **مشغّل فيديو مدمج (Built-in Player):** تصفح حلقات الأنمي وتشغيلها داخل التطبيق عبر `media_kit` (`libmpv`) مع قائمة تشغيل، أو التحويل للمشغّل الخارجي المفضل من الإعدادات.
-
-### 3. الأمان والخصوصية والتشفير (Security & Encryption)
-- **قفل التطبيق:** حماية بكلمة مرور أو المصادقة الحيوية (البصمة عبر `local_auth`).
-- **مفتاح استرداد مشفر (`.rkey`):** إمكانية إنشاء وتنزيل مفتاح استرداد احتياطي مشفر؛ وعند استخدامه يُفرض تغيير كلمة المرور فوراً.
-- **تشفير قوي:** تشفير النسخ الاحتياطية ومفاتيح الاسترداد بخوارزمية **AES-256-GCM** مع اشتقاق المفاتيح عبر **PBKDF2-HMAC-SHA256** (100,000 تكرار).
-
-### 4. النسخ الاحتياطي والمزامنة (Encrypted Backup & Cloud Sync)
-- **نسخ احتياطي محلي مشفر (`.vault`):** تصدير واستيراد كامل قاعدة البيانات والصور المرفقة بصيغة مضغوطة ومشفرة.
-- **مزامنة Google Drive:** رفع واستعادة النسخ المشفرة عبر **OAuth2 PKCE** (Loopback Redirect) دون تخزين أي مفاتيح سرية داخل الكود المصدري.
-
-### 5. تجربة المستخدم (UX & UI)
-- واجهة عربية كاملة (**RTL**) بتصميم **Material 3** تدعم الوضع الداكن والفاتح وتلقائي النظام.
-- **شاشة تحميل (Splash Screen)** تعرض معلومات وإصدار التطبيق (وتُعرض أيضاً في الإعدادات).
-- **واجهات هيكلية (Skeleton Loaders)** متحركة أثناء تحميل البيانات.
+| Platform | Download |
+|---|---|
+| **Windows (x64)** | [![Download Windows](https://img.shields.io/badge/Download-Windows%20(.zip)-0078D6?style=for-the-badge&logo=windows)](https://github.com/Alexander-AlObrat/library-manger/releases/latest/download/personal-library-windows-x64.zip) |
+| **Android (APK)** | [![Download Android](https://img.shields.io/badge/Download-Android%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Alexander-AlObrat/library-manger/releases/latest/download/personal-library-android.apk) |
+| **All Releases** | [View All Releases](https://github.com/Alexander-AlObrat/library-manger/releases) |
 
 ---
 
-## 🏗️ البنية المعمارية (Architecture)
+## 🔒 Copyright & Portfolio Notice
 
-يتبع المشروع نمط **Layered Architecture** واضح لفصل المسؤوليات:
+**All Rights Reserved © 2026 Eskander AlObrat.**  
+This repository is made publicly visible strictly as a **portfolio and proof-of-work showcase**.  
+This is **NOT** open-source software. Copying, modifying, distributing, or using this source code (personally or commercially) without explicit prior written permission from the author is strictly prohibited. See [`LICENSE`](./LICENSE).
+
+---
+
+## ✨ Key Features
+
+### 1. Games & Anime Management
+- **Dedicated Libraries:** Separate views for Games and Anime with real-time search (by title, genre, or synopsis), sorting, and advanced filtering.
+- **AND / OR Genre Filtering:** Filter by multiple genres using either **Any (OR)** or **All (AND)** matching inside an in-page wrapped genre selector.
+- **Clickable Genres in Details:** Tap any genre chip on an item's detail page to jump straight to the filtered library list for that genre.
+- **Smart Filename Parser:** Automatically extracts game titles/versions or anime titles, part numbers, seasons, and years from file/folder paths (supports Arabic & English).
+- **Versions, Parts & Extra Gallery:**
+  - **Games:** Track multiple game versions with update dates, plus an extra screenshot gallery.
+  - **Anime:** Organize multiple parts/seasons with season & year metadata (e.g., Winter 2026).
+- **Direct Game Launch (`.exe` Auto-Detection):** Automatically detects the main playable `.exe` in a linked game folder and replaces the folder link button with a **"Play"** button.
+- **Safe Read-Only View & Save Confirmation:** Item details are read-only; editing requires confirmation, and saving changes asks for explicit confirmation.
+
+### 2. Media Playback & Watch Progress Tracking
+- **Built-in Player (`media_kit` / `libmpv`):** Browse and play anime episodes directly inside the app with playlist switching, playback speed controls, or handoff to a preferred external player.
+- **Episode Watch Tracking:** Automatically saves playback position, resumes where you left off, distinguishes **Watched**, **In-Progress**, and **Unwatched** episodes, and lets you manually toggle watched status.
+
+### 3. Security, Privacy & Encrypted Backups
+- **App Lock & Biometrics:** Password lock + biometric unlock (`local_auth`).
+- **Encrypted Recovery Key (`.rkey`):** Generate and download an encrypted recovery key file that enforces a password change upon use.
+- **Strong Cryptography:** **AES-256-GCM** encryption with **PBKDF2-HMAC-SHA256** (100,000 iterations) for local `.vault` backups and recovery keys.
+- **Google Drive Sync:** Browser-based **OAuth2 PKCE** sign-in with automatic return to the app to upload and restore encrypted backups.
+
+### 4. Localization & UX
+- **Bilingual UI:** Supports **Arabic (`ar` / RTL)** and **English (`en` / LTR)**, switchable live in Settings.
+- **Themes & Skeletons:** Light, Dark, and System themes, animated skeleton loaders, and a splash screen showing version and developer info.
+
+---
+
+## 🚀 What's New in v1.1.0
+
+See [`CHANGELOG.md`](./CHANGELOG.md) for the full list of changes:
+- Added **Language Setting** (`ar` / `en`) and split bilingual documentation (`README.md` & `README.ar.md`).
+- Upgraded **Genre Filters** with **AND / OR** matching and fixed genre chips to wrap cleanly inside the page instead of overflowing sideways.
+- Added **Anime Episode Watch Tracking** (auto-resume from last position, watched/unwatched indicators, manual mark-as-watched toggle).
+- Added **Game `.exe` Auto-Detection** showing a **"Play"** button instead of "Go to Game File" when an executable is found.
+- Made **Genre Chips Clickable** on item detail pages to filter/search by that genre.
+- Added **Save Confirmation Dialog** before committing changes in the item form.
+- Improved **Google Drive Browser Sign-In** flow with an in-app waiting/cancel dialog and smoother return-to-app feedback.
+- Added **Developer Attribution** (`Developed by Eskander AlObrat` / `تطوير: اسكندر العبرات`) in fixed app locations.
+
+---
+
+## 🏗️ Architecture
 
 ```text
 lib/
-├── main.dart                         # نقطة الدخول وتهيئة media_kit
-├── app.dart                          # إدارة دورة حياة التطبيق (Splash → Lock → Home)
-├── domain/                           # طبقة النماذج والمنطق الأساسي
-│   ├── models/                       # كيانات البيانات (LibraryItem, GameVersion, AnimePart...)
-│   └── utils/                        # FilenameParser لتحليل أسماء الملفات والمجلدات
-├── data/                             # طبقة البيانات والخدمات
+├── main.dart                         # App entry point & media_kit initialization
+├── app.dart                          # Root bootstrap (Splash → Lock → Home) & Locale
+├── domain/                           # Models & pure domain logic
+│   ├── models/                       # LibraryItem, GameVersion, AnimePart, WatchProgress...
+│   └── utils/                        # FilenameParser
+├── data/                             # Services & Repositories
 │   ├── services/                     # SQLite (FFI), Crypto, Security, Backup, Drive, Scanner
 │   └── repositories/                 # LibraryRepository, SettingsRepository
-└── ui/                               # طبقة العرض (ViewModels + Views)
-    ├── core/                         # الثيمات، الثوابت، Skeleton Loaders
+└── ui/                               # Presentation layer (ViewModels + Views)
+    ├── core/                         # Themes, Genres, AppStrings (l10n), Skeletons
     └── features/                     # Splash, Lock, Home, Library, Form, Detail, Player, Settings
 ```
 
 ---
 
-## 🛠️ التقنيات والحزم المستخدمة (Tech Stack)
+## 🧪 Tests
 
-| المجال | التقنية / الحزمة |
-|---|---|
-| **الإطار واللغة** | Flutter 3 & Dart 3 |
-| **قاعدة البيانات** | `sqflite` + `sqflite_common_ffi` (Windows & Android) |
-| **التشفير والأمان** | `cryptography` (AES-256-GCM, PBKDF2), `flutter_secure_storage`, `local_auth` |
-| **تشغيل الفيديو** | `media_kit`, `media_kit_video`, `media_kit_libs_video` |
-| **إدارة الملفات** | `file_picker`, `open_filex`, `path_provider` |
-| **السحابة والشبكة** | `http`, `url_launcher` (Google Drive REST v3 + OAuth2 PKCE) |
-
----
-
-## 🧪 الاختبارات والتحقق (Tests & Verification)
-
-يتضمن المشروع اختبارات وحدة وواجهة في مجلد [`test/`](./test):
-- `filename_parser_test.dart` — التحقق من استخراج أسماء الألعاب والأنمي والإصدارات والفصول.
-- `crypto_security_test.dart` — التحقق من التشفير/فك التشفير، قفل كلمة المرور، ومفتاح الاسترداد.
-- `widget_test.dart` — التحقق من شاشة البداية وهياكل التحميل.
+Run static analysis and unit/widget tests:
+```bash
+flutter analyze
+flutter test
+```

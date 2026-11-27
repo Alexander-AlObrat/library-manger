@@ -78,12 +78,14 @@ class _PersonalLibraryAppState extends State<PersonalLibraryApp> {
         }
 
         return MaterialApp(
-          title: 'مكتبتي الشخصية',
+          title: _settingsViewModel.settings.languageCode == 'en'
+              ? 'Personal Library'
+              : 'مكتبتي الشخصية',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: _settingsViewModel.settings.themeMode,
-          locale: const Locale('ar'),
+          locale: Locale(_settingsViewModel.settings.languageCode),
           supportedLocales: const [
             Locale('ar'),
             Locale('en'),

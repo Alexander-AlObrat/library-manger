@@ -6,6 +6,17 @@ enum VideoPlayerPreference {
   externalDefault,
   externalCustom;
 
+  String labelFor(String languageCode) {
+    if (languageCode == 'en') {
+      return switch (this) {
+        VideoPlayerPreference.builtIn => 'Built-in App Player',
+        VideoPlayerPreference.externalDefault => 'System Default Player',
+        VideoPlayerPreference.externalCustom => 'Custom External Player',
+      };
+    }
+    return arabicLabel;
+  }
+
   String get arabicLabel => switch (this) {
     VideoPlayerPreference.builtIn => 'المشغل الداخلي للتطبيق',
     VideoPlayerPreference.externalDefault => 'المشغل الافتراضي للنظام',
@@ -24,6 +35,7 @@ enum VideoPlayerPreference {
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
+    this.languageCode = 'ar',
     this.playerPreference = VideoPlayerPreference.builtIn,
     this.customPlayerPath = '',
     this.showAdultContent = true,
@@ -32,6 +44,7 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
+  final String languageCode;
   final VideoPlayerPreference playerPreference;
   final String customPlayerPath;
   final bool showAdultContent;
@@ -40,6 +53,7 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
+    String? languageCode,
     VideoPlayerPreference? playerPreference,
     String? customPlayerPath,
     bool? showAdultContent,
@@ -48,6 +62,7 @@ class AppSettings {
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
+      languageCode: languageCode ?? this.languageCode,
       playerPreference: playerPreference ?? this.playerPreference,
       customPlayerPath: customPlayerPath ?? this.customPlayerPath,
       showAdultContent: showAdultContent ?? this.showAdultContent,

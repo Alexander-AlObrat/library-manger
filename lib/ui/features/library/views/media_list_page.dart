@@ -5,12 +5,14 @@ import '../../../../domain/models/library_filter.dart';
 import '../../../../domain/models/media_enums.dart';
 import '../../../../domain/models/media_item.dart';
 import '../../../core/constants/genres.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/skeleton_loader.dart';
 import '../view_models/library_view_model.dart';
 import 'widgets/media_card.dart';
 
-/// Separate Games or Anime library page with search (by name/genre), filters, and sorting.
+/// Separate Games or Anime library page with search (by name/genre),
+/// AND/OR genre matching, in-page wrapped genre selector, filters, and sorting.
 class MediaListPage extends StatefulWidget {
   const MediaListPage({
     super.key,
@@ -33,6 +35,7 @@ class MediaListPage extends StatefulWidget {
 
 class _MediaListPageState extends State<MediaListPage> {
   late final TextEditingController _searchController;
+  bool _genresExpanded = false;
 
   @override
   void initState() {
@@ -48,11 +51,12 @@ class _MediaListPageState extends State<MediaListPage> {
     super.dispose();
   }
 
-  String get _pageTitle =>
-      widget.type == MediaType.game ? 'مكتبة الألعاب' : 'مكتبة الأنمي';
+  String _pageTitle(AppStrings s) =>
+      widget.type == MediaType.game ? s.gamesLibrary : s.animeLibrary;
 
-  Future<void> _openFilterSheet(LibraryFilter current) async {
+  Future<void> _openFilterSheet(LibraryFilter current, AppStrings s) async {
     var selectedGenres = Set<String>.from(current.selectedGenres);
+    var matchMode = current.genreMatchMode;
     var minRating = current.minRating;
     var adultMode = current.adultFilter;
     var sortBy = current.sortBy;
@@ -79,7 +83,7 @@ class _MediaListPageState extends State<MediaListPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'تصفية وترتيب $_pageTitle',
+                          '${s.filterAndSort} - ${_pageTitle(s)}',
                           style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -88,13 +92,13 @@ class _MediaListPageState extends State<MediaListPage> {
                           onPressed: () {
                             Navigator.pop(ctx, const LibraryFilter());
                           },
-                          child: const Text('إعادة ضبط'),
+                          child: Text(s.reset),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'الترتيب حسب',
+                      s.quickSort,
                       style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -105,10 +109,10 @@ class _MediaListPageState extends State<MediaListPage> {
                       runSpacing: 8,
                       children: [
                         for (final entry in {
-                          LibrarySortBy.updatedAt: 'آخر تحديث',
-                          LibrarySortBy.createdAt: 'تاريخ الإضافة',
-                          LibrarySortBy.title: 'الاسم',
-                          LibrarySortBy.rating: 'التقييم',
+                          LibrarySortBy.updatedAt: s.sortUpdated,
+                          LibrarySortBy.createdAt: s.sortCreated,
+                          LibrarySortBy.title: s.sortTitle,
+                          LibrarySortBy.rating: s.sortRating,
                         }.entries)
                           ChoiceChip(
                             label: Text(entry.value),
@@ -121,13 +125,13 @@ class _MediaListPageState extends State<MediaListPage> {
                     const SizedBox(height: 8),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('ترتيب تصاعدي'),
+                      title: Text(s.ascending),
                       value: ascending,
                       onChanged: (v) => setSheetState(() => ascending = v),
                     ),
                     const Divider(height: 24),
                     Text(
-                      'الحد الأدنى للتقييم: ${minRating.toStringAsFixed(1)}',
+                      '${s.minRating}: ${minRating.toStringAsFixed(1)}',
                       style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -142,37 +146,57 @@ class _MediaListPageState extends State<MediaListPage> {
                     ),
                     const Divider(height: 24),
                     Text(
-                      'محتوى البالغين (+18)',
+                      s.adultContent,
                       style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     SegmentedButton<AdultFilterMode>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: AdultFilterMode.all,
-                          label: Text('الكل'),
+                          label: Text(s.all),
                         ),
                         ButtonSegment(
                           value: AdultFilterMode.excludeAdult,
-                          label: Text('آمن فقط'),
+                          label: Text(s.safeOnly),
                         ),
                         ButtonSegment(
                           value: AdultFilterMode.onlyAdult,
-                          label: Text('للبالغين فقط'),
+                          label: Text(s.adultOnly),
                         ),
                       ],
                       selected: {adultMode},
-                      onSelectionChanged: (s) =>
-                          setSheetState(() => adultMode = s.first),
+                      onSelectionChanged: (sel) =>
+                          setSheetState(() => adultMode = sel.first),
                     ),
                     const Divider(height: 24),
-                    Text(
-                      'التصنيفات والفئات',
-                      style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          s.genresAndCategories,
+                          style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SegmentedButton<GenreMatchMode>(
+                          segments: [
+                            ButtonSegment(
+                              value: GenreMatchMode.or,
+                              label: Text(s.matchOr),
+                            ),
+                            ButtonSegment(
+                              value: GenreMatchMode.and,
+                              label: Text(s.matchAnd),
+                            ),
+                          ],
+                          selected: {matchMode},
+                          onSelectionChanged: (sel) =>
+                              setSheetState(() => matchMode = sel.first),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -181,7 +205,12 @@ class _MediaListPageState extends State<MediaListPage> {
                       children: LibraryGenres.all.map((g) {
                         final selected = selectedGenres.contains(g.id);
                         return FilterChip(
-                          label: Text(g.arabicLabel),
+                          label: Text(
+                            LibraryGenres.labelFor(
+                              g.id,
+                              languageCode: widget.settings.languageCode,
+                            ),
+                          ),
                           selected: selected,
                           selectedColor: g.isAdult
                               ? Colors.redAccent.withValues(alpha: 0.25)
@@ -205,6 +234,7 @@ class _MediaListPageState extends State<MediaListPage> {
                           ctx,
                           current.copyWith(
                             selectedGenres: selectedGenres,
+                            genreMatchMode: matchMode,
                             minRating: minRating,
                             adultFilter: adultMode,
                             sortBy: sortBy,
@@ -213,7 +243,7 @@ class _MediaListPageState extends State<MediaListPage> {
                         );
                       },
                       icon: const Icon(Icons.check_rounded),
-                      label: const Text('تطبيق الفلاتر'),
+                      label: Text(s.applyFilters),
                     ),
                   ],
                 );
@@ -231,6 +261,9 @@ class _MediaListPageState extends State<MediaListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings(widget.settings.languageCode);
+    final scheme = Theme.of(context).colorScheme;
+
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
@@ -253,15 +286,15 @@ class _MediaListPageState extends State<MediaListPage> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  _pageTitle,
+                  _pageTitle(s),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             actions: [
               IconButton(
-                tooltip: 'تصفية وترتيب',
-                onPressed: () => _openFilterSheet(filter),
+                tooltip: s.filterAndSort,
+                onPressed: () => _openFilterSheet(filter, s),
                 icon: Badge(
                   isLabelVisible: filter.hasActiveFilters,
                   child: const Icon(Icons.tune_rounded),
@@ -287,8 +320,8 @@ class _MediaListPageState extends State<MediaListPage> {
                         },
                         decoration: InputDecoration(
                           hintText: widget.type == MediaType.game
-                              ? 'ابحث في الألعاب بالاسم أو التصنيف...'
-                              : 'ابحث في الأنمي بالاسم أو التصنيف...',
+                              ? s.searchGamesHint
+                              : s.searchAnimeHint,
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
@@ -307,7 +340,7 @@ class _MediaListPageState extends State<MediaListPage> {
                     ),
                     const SizedBox(width: 10),
                     PopupMenuButton<LibrarySortBy>(
-                      tooltip: 'فرز سريع',
+                      tooltip: s.quickSort,
                       icon: const Icon(Icons.sort_rounded),
                       onSelected: (sort) {
                         final nextAsc = filter.sortBy == sort
@@ -318,69 +351,210 @@ class _MediaListPageState extends State<MediaListPage> {
                           filter.copyWith(sortBy: sort, ascending: nextAsc),
                         );
                       },
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                           value: LibrarySortBy.updatedAt,
-                          child: Text('فرز حسب آخر تحديث'),
+                          child: Text(s.sortUpdated),
                         ),
                         PopupMenuItem(
                           value: LibrarySortBy.rating,
-                          child: Text('فرز حسب التقييم'),
+                          child: Text(s.sortRating),
                         ),
                         PopupMenuItem(
                           value: LibrarySortBy.title,
-                          child: Text('فرز أبجدي بالاسم'),
+                          child: Text(s.sortTitle),
                         ),
                         PopupMenuItem(
                           value: LibrarySortBy.createdAt,
-                          child: Text('فرز حسب الإضافة'),
+                          child: Text(s.sortCreated),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              // In-page wrapped genre filter bar (no side overflow) + AND/OR toggle
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: ChoiceChip(
-                        label: const Text('الكل'),
-                        selected: filter.selectedGenres.isEmpty,
-                        onSelected: (_) {
-                          widget.viewModel.updateFilter(
-                            widget.type,
-                            filter.copyWith(selectedGenres: {}),
-                          );
-                        },
-                      ),
-                    ),
-                    ...LibraryGenres.all.map((genre) {
-                      final selected = filter.selectedGenres.contains(genre.id);
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: FilterChip(
-                          label: Text(genre.arabicLabel),
-                          selected: selected,
-                          onSelected: (val) {
-                            final next = Set<String>.from(filter.selectedGenres);
-                            if (val) {
-                              next.add(genre.id);
-                            } else {
-                              next.remove(genre.id);
-                            }
-                            widget.viewModel.updateFilter(
-                              widget.type,
-                              filter.copyWith(selectedGenres: next),
-                            );
-                          },
+                    Row(
+                      children: [
+                        ActionChip(
+                          avatar: Icon(
+                            _genresExpanded
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            filter.selectedGenres.isEmpty
+                                ? s.showGenres
+                                : '${s.showGenres} (${filter.selectedGenres.length})',
+                          ),
+                          onPressed: () =>
+                              setState(() => _genresExpanded = !_genresExpanded),
                         ),
-                      );
-                    }),
+                        const SizedBox(width: 8),
+                        if (filter.selectedGenres.isNotEmpty) ...[
+                          ChoiceChip(
+                            label: Text(
+                              filter.genreMatchMode == GenreMatchMode.and
+                                  ? 'AND'
+                                  : 'OR',
+                            ),
+                            selected: true,
+                            tooltip: s.genreMatchModeLabel,
+                            onSelected: (_) {
+                              final nextMode =
+                                  filter.genreMatchMode == GenreMatchMode.or
+                                  ? GenreMatchMode.and
+                                  : GenreMatchMode.or;
+                              widget.viewModel.updateFilter(
+                                widget.type,
+                                filter.copyWith(genreMatchMode: nextMode),
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: () {
+                              widget.viewModel.updateFilter(
+                                widget.type,
+                                filter.copyWith(selectedGenres: {}),
+                              );
+                            },
+                            icon: const Icon(Icons.clear_rounded, size: 16),
+                            label: Text(s.reset),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (!_genresExpanded && filter.selectedGenres.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: filter.selectedGenres.map((id) {
+                            return InputChip(
+                              label: Text(
+                                LibraryGenres.labelFor(
+                                  id,
+                                  languageCode: widget.settings.languageCode,
+                                ),
+                              ),
+                              onDeleted: () {
+                                final next = Set<String>.from(
+                                  filter.selectedGenres,
+                                )..remove(id);
+                                widget.viewModel.updateFilter(
+                                  widget.type,
+                                  filter.copyWith(selectedGenres: next),
+                                );
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    if (_genresExpanded)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest.withValues(
+                            alpha: 0.4,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  s.genreMatchModeLabel,
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                                SegmentedButton<GenreMatchMode>(
+                                  segments: [
+                                    ButtonSegment(
+                                      value: GenreMatchMode.or,
+                                      label: Text(s.matchOr),
+                                    ),
+                                    ButtonSegment(
+                                      value: GenreMatchMode.and,
+                                      label: Text(s.matchAnd),
+                                    ),
+                                  ],
+                                  selected: {filter.genreMatchMode},
+                                  onSelectionChanged: (sel) {
+                                    widget.viewModel.updateFilter(
+                                      widget.type,
+                                      filter.copyWith(
+                                        genreMatchMode: sel.first,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ChoiceChip(
+                                  label: Text(s.all),
+                                  selected: filter.selectedGenres.isEmpty,
+                                  onSelected: (_) {
+                                    widget.viewModel.updateFilter(
+                                      widget.type,
+                                      filter.copyWith(selectedGenres: {}),
+                                    );
+                                  },
+                                ),
+                                ...LibraryGenres.all.map((genre) {
+                                  final selected = filter.selectedGenres
+                                      .contains(genre.id);
+                                  return FilterChip(
+                                    label: Text(
+                                      LibraryGenres.labelFor(
+                                        genre.id,
+                                        languageCode:
+                                            widget.settings.languageCode,
+                                      ),
+                                    ),
+                                    selected: selected,
+                                    selectedColor: genre.isAdult
+                                        ? Colors.redAccent.withValues(
+                                            alpha: 0.25,
+                                          )
+                                        : null,
+                                    onSelected: (val) {
+                                      final next = Set<String>.from(
+                                        filter.selectedGenres,
+                                      );
+                                      if (val) {
+                                        next.add(genre.id);
+                                      } else {
+                                        next.remove(genre.id);
+                                      }
+                                      widget.viewModel.updateFilter(
+                                        widget.type,
+                                        filter.copyWith(selectedGenres: next),
+                                      );
+                                    },
+                                  );
+                                }),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -394,16 +568,16 @@ class _MediaListPageState extends State<MediaListPage> {
                             ? Icons.sports_esports_outlined
                             : Icons.movie_creation_outlined,
                         title: filter.hasActiveFilters
-                            ? 'لا توجد نتائج مطابقة'
+                            ? s.noMatchingResults
                             : (widget.type == MediaType.game
-                                  ? 'قائمة الألعاب فارغة'
-                                  : 'قائمة الأنمي فارغة'),
+                                  ? s.emptyGames
+                                  : s.emptyAnime),
                         subtitle: filter.hasActiveFilters
-                            ? 'جرّب تغيير كلمات البحث أو إزالة بعض الفلاتر'
-                            : 'ابدأ بإضافة أول عنصر إلى مكتبتك الشخصية',
+                            ? s.tryChangingFilters
+                            : s.startAdding,
                         actionLabel: filter.hasActiveFilters
-                            ? 'إعادة ضبط الفلاتر'
-                            : 'إضافة عنصر جديد',
+                            ? s.resetFilters
+                            : s.addNewItem,
                         onAction: filter.hasActiveFilters
                             ? () {
                                 _searchController.clear();

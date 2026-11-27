@@ -10,7 +10,9 @@ import '../../../../domain/models/app_settings.dart';
 import '../../../../domain/models/episode_file.dart';
 import '../../../../domain/models/media_enums.dart';
 import '../../../../domain/models/media_item.dart';
+import '../../../../domain/models/watch_progress.dart';
 import '../../../core/constants/genres.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/skeleton_loader.dart';
 import '../../../core/widgets/star_rating_bar.dart';
 import '../../item_form/views/item_form_page.dart';
@@ -25,11 +27,13 @@ class ItemDetailPage extends StatefulWidget {
     required this.itemId,
     required this.settingsViewModel,
     required this.onChanged,
+    this.onGenreSelected,
   });
 
   final String itemId;
   final SettingsViewModel settingsViewModel;
   final VoidCallback onChanged;
+  final ValueChanged<String>? onGenreSelected;
 
   @override
   State<ItemDetailPage> createState() => _ItemDetailPageState();
@@ -43,6 +47,8 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   bool _loading = true;
   int _selectedPartIndex = 0;
   List<EpisodeFile> _episodes = const [];
+  Map<String, WatchProgress> _watchProgress = const {};
+  String? _detectedGameExe;
   bool _scanningEpisodes = false;
 
   @override
@@ -54,9 +60,17 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   Future<void> _loadItem() async {
     setState(() => _loading = true);
     final loaded = await _repository.getItemById(widget.itemId);
+    String? detectedExe;
+    if (loaded != null && loaded.type == MediaType.game) {
+      detectedExe = await _scanner.detectGameExecutable(
+        loaded.filePath,
+        itemTitle: loaded.title,
+      );
+    }
     if (!mounted) return;
     setState(() {
       _item = loaded;
+      _detectedGameExe = detectedExe;
       _loading = false;
       _selectedPartIndex = 0;
     });
@@ -80,6 +94,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
     if (folder == null || folder.isEmpty) {
       setState(() {
         _episodes = const [];
+        _watchProgress = const {};
         _scanningEpisodes = false;
       });
       return;
@@ -87,11 +102,32 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
 
     setState(() => _scanningEpisodes = true);
     final scanned = await _scanner.scanAnimeEpisodes(folder);
+    final progress = await _repository.getWatchProgressForItem(item.id);
     if (!mounted) return;
     setState(() {
       _episodes = scanned;
+      _watchProgress = progress;
       _scanningEpisodes = false;
     });
+  }
+
+  Future<void> _toggleEpisodeWatched(EpisodeFile ep, bool currentWatched) async {
+    final item = _item;
+    if (item == null) return;
+    await _repository.setEpisodeWatched(
+      filePath: ep.filePath,
+      itemId: item.id,
+      isWatched: !currentWatched,
+    );
+    final progress = await _repository.getWatchProgressForItem(item.id);
+    if (mounted) {
+      setState(() => _watchProgress = progress);
+    }
+  }
+
+  Future<void> _launchGameExe(String exePath) async {
+    final res = await _scanner.launchGameExecutable(exePath);
+    _showSnack(res.message);
   }
 
   /// Req 11: Confirm before entering Edit mode via the small corner Edit button.
@@ -237,6 +273,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
         context,
         MaterialPageRoute(
           builder: (_) => AnimePlayerPage(
+            itemId: item.id,
             episodes: _episodes,
             initialIndex: index,
             animeTitle: item.title,
@@ -245,6 +282,10 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
           ),
         ),
       );
+      final updatedProgress = await _repository.getWatchProgressForItem(item.id);
+      if (mounted) {
+        setState(() => _watchProgress = updatedProgress);
+      }
     } else {
       final ep = _episodes[index];
       final res = await _scanner.openVideoExternally(
@@ -297,9 +338,10 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('تفاصيل العنصر')),
+        appBar: AppBar(title: Text(s.itemDetails)),
         body: const ItemDetailSkeleton(),
       );
     }
@@ -308,7 +350,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
     if (item == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('العنصر غير موجود')),
+        body: Center(child: Text(s.itemNotFound)),
       );
     }
 
@@ -430,11 +472,23 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                               runSpacing: 8,
                               children: item.genres.map((g) {
                                 final adult = LibraryGenres.isAdultGenre(g);
-                                return Chip(
-                                  label: Text(LibraryGenres.labelFor(g)),
+                                return ActionChip(
+                                  tooltip: s.tapGenreToSearch,
+                                  label: Text(
+                                    LibraryGenres.labelFor(
+                                      g,
+                                      languageCode: s.languageCode,
+                                    ),
+                                  ),
                                   backgroundColor: adult
                                       ? Colors.redAccent.withValues(alpha: 0.12)
                                       : null,
+                                  onPressed: widget.onGenreSelected == null
+                                      ? null
+                                      : () {
+                                          widget.onGenreSelected!(g);
+                                          Navigator.pop(context);
+                                        },
                                 );
                               }).toList(),
                             ),
@@ -445,16 +499,31 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                               spacing: 10,
                               runSpacing: 8,
                               children: [
-                                FilledButton.icon(
-                                  onPressed: () =>
-                                      _openLinkedPath(item.filePath),
-                                  icon: const Icon(Icons.folder_open_rounded),
-                                  label: Text(
-                                    item.type == MediaType.game
-                                        ? 'الانتقال إلى ملف/مجلد اللعبة'
-                                        : 'الانتقال إلى مجلد الأنمي',
+                                if (item.type == MediaType.game &&
+                                    _detectedGameExe != null) ...[
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        _launchGameExe(_detectedGameExe!),
+                                    icon: const Icon(Icons.play_arrow_rounded),
+                                    label: Text(s.playGame),
                                   ),
-                                ),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _openLinkedPath(item.filePath),
+                                    icon: const Icon(Icons.folder_open_rounded),
+                                    label: Text(s.openGameFolder),
+                                  ),
+                                ] else
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        _openLinkedPath(item.filePath),
+                                    icon: const Icon(Icons.folder_open_rounded),
+                                    label: Text(
+                                      item.type == MediaType.game
+                                          ? s.goToGamePath
+                                          : s.goToAnimePath,
+                                    ),
+                                  ),
                               ],
                             ),
                         ],
@@ -718,31 +787,87 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                                 const Divider(height: 1),
                             itemBuilder: (_, idx) {
                               final ep = _episodes[idx];
+                              final wp = _watchProgress[ep.filePath];
+                              final isWatched = wp?.isWatched ?? false;
+                              final hasResume =
+                                  !isWatched &&
+                                  wp != null &&
+                                  wp.positionSeconds > 5;
+
                               return ListTile(
                                 leading: CircleAvatar(
-                                  child: Text(
-                                    ep.episodeNumber?.toString() ??
-                                        '${idx + 1}',
-                                  ),
+                                  backgroundColor: isWatched
+                                      ? Colors.green.withValues(alpha: 0.2)
+                                      : hasResume
+                                      ? scheme.primaryContainer
+                                      : null,
+                                  child: isWatched
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          color: Colors.green,
+                                        )
+                                      : Text(
+                                          ep.episodeNumber?.toString() ??
+                                              '${idx + 1}',
+                                        ),
                                 ),
                                 title: Text(
                                   ep.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isWatched
+                                        ? scheme.onSurfaceVariant
+                                        : null,
+                                  ),
                                 ),
-                                subtitle: Text(ep.formattedSize),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isWatched
+                                          ? '${ep.formattedSize} • ${s.watched}'
+                                          : hasResume
+                                          ? '${ep.formattedSize} • ${s.resumeFrom(wp.formattedPosition)}'
+                                          : '${ep.formattedSize} • ${s.unwatched}',
+                                    ),
+                                    if (hasResume && wp.durationSeconds > 0) ...[
+                                      const SizedBox(height: 4),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: wp.progressRatio,
+                                          minHeight: 4,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
-                                      tooltip: 'تشغيل بالمُشغل المفضّل',
+                                      tooltip: isWatched
+                                          ? s.markUnwatched
+                                          : s.markWatched,
+                                      onPressed: () =>
+                                          _toggleEpisodeWatched(ep, isWatched),
+                                      icon: Icon(
+                                        isWatched
+                                            ? Icons.check_circle_rounded
+                                            : Icons.check_circle_outline_rounded,
+                                        color: isWatched ? Colors.green : null,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: s.playGame,
                                       onPressed: () => _playEpisode(idx),
                                       icon: const Icon(
                                         Icons.play_arrow_rounded,
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'اختيار المشغّل',
+                                      tooltip: s.choosePlayer,
                                       onPressed: () =>
                                           _playEpisode(idx, askPlayer: true),
                                       icon: const Icon(

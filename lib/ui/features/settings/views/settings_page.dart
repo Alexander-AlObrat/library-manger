@@ -12,6 +12,7 @@ import '../../../../data/services/crypto_service.dart';
 import '../../../../data/services/google_drive_service.dart';
 import '../../../../data/services/security_service.dart';
 import '../../../../domain/models/app_settings.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../library/view_models/library_view_model.dart';
 import '../view_models/settings_view_model.dart';
 
@@ -381,20 +382,51 @@ class _SettingsPageState extends State<SettingsPage> {
       await _configureDriveOAuth();
     }
     final clientId = widget.settingsViewModel.settings.googleDriveClientId;
-    if (clientId.trim().isEmpty) return;
+    if (clientId.trim().isEmpty || !mounted) return;
 
-    setState(() => _busy = true);
+    final s = AppStrings.of(context);
+    var dialogOpen = true;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Google Drive'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(s.waitingBrowserAuth, textAlign: TextAlign.center),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await _driveService.cancelPendingSignIn();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: Text(s.cancel),
+          ),
+        ],
+      ),
+    ).then((_) => dialogOpen = false);
+
     try {
       await _driveService.signIn(
         clientId: clientId,
         clientSecret: widget.settingsViewModel.settings.googleDriveClientSecret,
       );
+      if (dialogOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
       await _checkDriveConnection();
       _showMessage('تم ربط حساب Google Drive بنجاح');
     } catch (e) {
+      if (dialogOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
       _showMessage('$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -516,12 +548,13 @@ class _SettingsPageState extends State<SettingsPage> {
         final settings = widget.settingsViewModel.settings;
         final security = widget.settingsViewModel.securityStatus;
         final version = widget.settingsViewModel.versionInfo;
+        final s = AppStrings(settings.languageCode);
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(
-              'الإعدادات',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            title: Text(
+              s.settingsTitle,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
           body: Stack(
@@ -532,7 +565,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
                     children: [
-                      // 1. Appearance Settings (Dark / Light / System)
+                      // 1. Appearance & Language Settings
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -540,41 +573,68 @@ class _SettingsPageState extends State<SettingsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'المظهر والعرض',
+                                s.appearanceAndLanguage,
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 12),
                               SegmentedButton<ThemeMode>(
-                                segments: const [
+                                segments: [
                                   ButtonSegment(
                                     value: ThemeMode.system,
-                                    icon: Icon(Icons.brightness_auto_rounded),
-                                    label: Text('النظام'),
+                                    icon: const Icon(
+                                      Icons.brightness_auto_rounded,
+                                    ),
+                                    label: Text(s.themeSystem),
                                   ),
                                   ButtonSegment(
                                     value: ThemeMode.light,
-                                    icon: Icon(Icons.light_mode_rounded),
-                                    label: Text('فاتح'),
+                                    icon: const Icon(Icons.light_mode_rounded),
+                                    label: Text(s.themeLight),
                                   ),
                                   ButtonSegment(
                                     value: ThemeMode.dark,
-                                    icon: Icon(Icons.dark_mode_rounded),
-                                    label: Text('داكن'),
+                                    icon: const Icon(Icons.dark_mode_rounded),
+                                    label: Text(s.themeDark),
                                   ),
                                 ],
                                 selected: {settings.themeMode},
-                                onSelectionChanged: (s) => widget
+                                onSelectionChanged: (sel) => widget
                                     .settingsViewModel
-                                    .updateThemeMode(s.first),
+                                    .updateThemeMode(sel.first),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    s.languageLabel,
+                                    style: Theme.of(context).textTheme.bodyLarge,
+                                  ),
+                                  SegmentedButton<String>(
+                                    segments: const [
+                                      ButtonSegment(
+                                        value: 'ar',
+                                        label: Text('العربية'),
+                                      ),
+                                      ButtonSegment(
+                                        value: 'en',
+                                        label: Text('English'),
+                                      ),
+                                    ],
+                                    selected: {settings.languageCode},
+                                    onSelectionChanged: (sel) => widget
+                                        .settingsViewModel
+                                        .updateLanguageCode(sel.first),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 10),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('إظهار تصنيفات البالغين (+18)'),
-                                subtitle: const Text(
-                                  'يمكنك إخفاء العناصر المصنفة للبالغين من القوائم',
-                                ),
+                                title: Text(s.showAdultTitle),
+                                subtitle: Text(s.showAdultSubtitle),
                                 value: settings.showAdultContent,
                                 onChanged: widget
                                     .settingsViewModel
@@ -857,15 +917,29 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const SizedBox(height: 14),
 
-                      // 5. App Version Information (Req 10)
+                      // 5. App Version & Developer Information (Req 10 & Developer Attribution)
                       Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.info_outline_rounded),
-                          title: const Text('معلومات إصدار التطبيق'),
-                          subtitle: Text(
-                            '${version.appName} • الإصدار ${version.version} (البناء ${version.buildNumber})',
-                          ),
-                          trailing: Chip(label: Text(version.formattedVersion)),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.info_outline_rounded),
+                              title: Text(s.versionInfoTitle),
+                              subtitle: Text(
+                                '${version.appName} • ${s.versionLabel(version.version)} (${version.buildNumber})',
+                              ),
+                              trailing: Chip(
+                                label: Text(version.formattedVersion),
+                              ),
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(Icons.code_rounded),
+                              title: Text(s.developerTitle),
+                              subtitle: const Text(
+                                'تطوير: اسكندر العبرات  •  Developed by Eskander AlObrat',
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

@@ -13,6 +13,7 @@ import '../../../../domain/models/media_enums.dart';
 import '../../../../domain/models/media_item.dart';
 import '../../../../domain/utils/filename_parser.dart';
 import '../../../core/constants/genres.dart';
+import '../../../core/l10n/app_strings.dart';
 
 /// Add/Edit Item screen implementing all requirements (4a - 4i).
 class ItemFormPage extends StatefulWidget {
@@ -452,6 +453,26 @@ class _ItemFormPageState extends State<ItemFormPage> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final s = AppStrings.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.saveConfirmTitle),
+        content: Text(s.saveConfirmBody(_titleController.text.trim(), _isEditing)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.save_rounded, size: 18),
+            label: Text(s.confirmSave),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _saving = true);
 
     final itemId = widget.existingItem?.id ?? _uuid.v4();

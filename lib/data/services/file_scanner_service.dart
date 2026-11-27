@@ -182,4 +182,93 @@ class FileScannerService {
           : 'تعذر فتح المشغل الخارجي: ${result.message}',
     );
   }
+
+  static const List<String> _ignoredExeKeywords = [
+    'unins',
+    'uninstall',
+    'setup',
+    'redist',
+    'vcredist',
+    'dxsetup',
+    'crashhandler',
+    'unitycrashhandler',
+    'ue4prereq',
+    'ueprereq',
+    'dotnet',
+    'updater',
+    'crashreport',
+  ];
+
+  /// Detects a playable `.exe` file from [linkedPath] (either direct `.exe` file
+  /// or inside the game folder on Windows). Returns `null` if none found.
+  Future<String?> detectGameExecutable(
+    String? linkedPath, {
+    String? itemTitle,
+  }) async {
+    if (!Platform.isWindows || linkedPath == null || linkedPath.trim().isEmpty) {
+      return null;
+    }
+
+    final file = File(linkedPath);
+    if (await file.exists()) {
+      return p.extension(linkedPath).toLowerCase() == '.exe' ? linkedPath : null;
+    }
+
+    final dir = Directory(linkedPath);
+    if (!await dir.exists()) return null;
+
+    final candidates = <File>[];
+    await for (final entity in dir.list(followLinks: false)) {
+      if (entity is File && p.extension(entity.path).toLowerCase() == '.exe') {
+        final lowerName = p.basenameWithoutExtension(entity.path).toLowerCase();
+        final isIgnored = _ignoredExeKeywords.any(lowerName.contains);
+        if (!isIgnored) {
+          candidates.add(entity);
+        }
+      }
+    }
+
+    if (candidates.isEmpty) return null;
+
+    // Prefer an exe whose name shares words with itemTitle.
+    if (itemTitle != null && itemTitle.trim().isNotEmpty) {
+      final tokens = itemTitle
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9\u0600-\u06FF]+'))
+          .where((t) => t.length >= 2)
+          .toList();
+      for (final candidate in candidates) {
+        final name = p.basenameWithoutExtension(candidate.path).toLowerCase();
+        if (tokens.any(name.contains)) {
+          return candidate.path;
+        }
+      }
+    }
+
+    // Otherwise prefer the largest executable (usually the main game binary).
+    File best = candidates.first;
+    var bestSize = (await best.stat()).size;
+    for (final candidate in candidates.skip(1)) {
+      final size = (await candidate.stat()).size;
+      if (size > bestSize) {
+        best = candidate;
+        bestSize = size;
+      }
+    }
+    return best.path;
+  }
+
+  /// Launches a detected game `.exe` directly with its parent folder as working directory.
+  Future<({bool ok, String message})> launchGameExecutable(String exePath) async {
+    if (!await File(exePath).exists()) {
+      return (ok: false, message: 'ملف اللعبة غير موجود: $exePath');
+    }
+    await Process.start(
+      exePath,
+      const [],
+      workingDirectory: p.dirname(exePath),
+      mode: ProcessStartMode.detached,
+    );
+    return (ok: true, message: 'تم تشغيل اللعبة: ${p.basename(exePath)}');
+  }
 }
