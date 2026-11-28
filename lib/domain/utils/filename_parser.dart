@@ -47,9 +47,16 @@ class FilenameParser {
     caseSensitive: false,
   );
 
+  // Normalize Windows separators so p.basename works on all platforms (e.g. Linux CI).
+  static String _basename(String path) =>
+      p.basename(path.replaceAll('\\', '/'));
+
+  static String _basenameWithoutExtension(String path) =>
+      p.basenameWithoutExtension(path.replaceAll('\\', '/'));
+
   /// Extracts game title and version from a file or directory path.
   static ParsedMediaMetadata parseGamePath(String path) {
-    final baseName = p.basenameWithoutExtension(path);
+    final baseName = _basenameWithoutExtension(path);
     var cleaned = baseName.replaceAll(_releaseNoiseRegex, ' ');
 
     String? detectedVersion;
@@ -82,7 +89,7 @@ class FilenameParser {
 
   /// Extracts anime title, part number, season, and year from a folder path.
   static ParsedMediaMetadata parseAnimePath(String path) {
-    final folderName = p.basename(path);
+    final folderName = _basename(path);
     var cleaned = folderName.replaceAll(_releaseNoiseRegex, ' ');
 
     int? partNumber;
